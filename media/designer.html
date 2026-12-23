@@ -21,6 +21,7 @@
         <div class="pal-filter-row">
           <select id="pal-group" aria-label="Filter by group"></select>
           <button id="pal-toggle-fold" type="button" title="Collapse or expand all groups">Fold</button>
+          <button id="pal-columns" type="button" title="Toggle one or two component columns">2 cols</button>
         </div>
       </div>
       <div id="palette"></div>
@@ -39,7 +40,7 @@
   <main id="center">
     <div id="toolbar">
       <div class="seg" role="radiogroup" aria-label="Mode">
-        <button data-mode="design" class="on" title="Select, drag and drop (D)">Design</button>
+        <button data-mode="design" class="on" title="Select, drag and drop (D / Esc from Try it)">Design</button>
         <button data-mode="test" title="Use the UI like the app (T)">Try it</button>
       </div>
       <select id="preset" aria-label="Preview size preset" title="Preview size preset"></select>
@@ -48,6 +49,7 @@
       <select id="theme" aria-label="Theme"><option value="light">Light</option><option value="dark">Dark</option></select>
       <select id="accent" aria-label="Accent"></select>
       <select id="zoom" aria-label="Zoom"><option value="fit">Fit</option><option value="0.5">50%</option><option value="0.75">75%</option><option value="1">100%</option><option value="1.5">150%</option></select>
+      <select id="render" aria-label="Preview rendering" title="Crisp: rasterize at zoomed size. Smooth: supersample when zoomed out."><option value="crisp">Crisp</option><option value="smooth">Smooth</option></select>
       <span id="cjk-badge" title="CJK font fallback status">CJK…</span>
       <span class="fill"></span>
       <button id="gen" title="Write the .ui.h and .ui.c files next to the design">Generate C</button>
@@ -71,6 +73,7 @@
           <button data-tab="code">C code</button>
         </div>
       </header>
+      <div id="props-tools"><input id="prop-search" type="search" placeholder="Filter properties…" aria-label="Filter properties" spellcheck="false" autocomplete="off"></div>
       <div id="props"></div>
       <div id="code-pane" hidden>
         <div id="code-tools">

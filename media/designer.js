@@ -12,7 +12,7 @@ import {
 } from './preview.js';
 import {
   initPaletteControls, renderPalette, setPaletteFilter,
-  initOutlineControls, renderOutline, setOutlineFilter,
+  initOutlineControls, renderOutline, setOutlineFilter, initPropControls,
   renderPanel, renderCode, setCodeScope,
 } from './panels.js';
 import {
@@ -42,6 +42,7 @@ async function main() {
   initLayout(ctx.prefs, ctx.savePrefs);
   initPaletteControls();
   initOutlineControls();
+  initPropControls();
   renderPalette();
   bindToolbar();
   if (!await initPreview()) return;

@@ -154,7 +154,7 @@ const app = make('div', 'app');
 const dockLeft = make('div', 'dock-left', { class: 'dock' });
 const pComp = make('section', '', { class: 'panel', 'data-panel': 'components', 'data-title': 'Components' });
 pComp.append(make('header', '', { class: 'panel-head' }), make('div', 'palette-tools'), make('div', 'palette'));
-pComp.children[1].append(make('input', 'pal-search'), make('button', 'pal-clear'), make('select', 'pal-group'), make('button', 'pal-toggle-fold'), make('span', 'pal-count'));
+pComp.children[1].append(make('input', 'pal-search'), make('button', 'pal-clear'), make('select', 'pal-group'), make('button', 'pal-toggle-fold'), make('button', 'pal-columns'), make('span', 'pal-count'));
 const pOut = make('section', '', { class: 'panel', 'data-panel': 'outline', 'data-title': 'Outline' });
 pOut.append(make('header', '', { class: 'panel-head' }), make('div', 'outline-tools'), make('div', 'outline'));
 pOut.children[0].append(make('span', 'outline-count'));
@@ -168,8 +168,8 @@ toolbar.append(
   make('button', '', { 'data-mode': 'test' }),
   make('select', 'preset'),
   make('input', 'pw'), make('input', 'ph'),
-  make('select', 'theme'), make('select', 'accent'), make('select', 'zoom'),
-  make('button', 'gen'),
+  make('select', 'theme'), make('select', 'accent'), make('select', 'zoom'), make('select', 'render'),
+  make('span', 'cjk-badge'), make('button', 'gen'),
 );
 const stage = make('div', 'stage');
 const sizer = make('div', 'sizer');
@@ -184,9 +184,10 @@ center.append(toolbar, stage, statusEl);
 
 const dockRight = make('div', 'dock-right', { class: 'dock' });
 const pInsp = make('section', '', { class: 'panel', 'data-panel': 'inspector', 'data-title': 'Properties and C code' });
-pInsp.append(make('header', '', { class: 'panel-head' }), make('div', 'props'), make('div', 'code-pane'));
+pInsp.append(make('header', '', { class: 'panel-head' }), make('div', 'props-tools'), make('div', 'props'), make('div', 'code-pane'));
 pInsp.children[0].append(make('button', '', { 'data-tab': 'props', class: 'on' }), make('button', '', { 'data-tab': 'code' }));
-pInsp.children[2].append(
+pInsp.children[1].append(make('input', 'prop-search'));
+pInsp.children[3].append(
   make('button', '', { 'data-code-scope': 'all', class: 'on' }),
   make('button', '', { 'data-code-scope': 'selected' }),
   make('button', 'copy-h'), make('button', 'copy-c'), make('button', 'copy-all'),

@@ -93,7 +93,9 @@ document.addEventListener('keydown', (e) => {
   const t = e.target;
   if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) return;
   if (ctx.mode === 'test') {
-    if (e.key === 'Escape') { e.preventDefault(); setMode('design'); return; }
+    // Esc always returns; D returns only when the preview isn't taking text input.
+    const leave = e.key === 'Escape' || (e.key.toLowerCase() === 'd' && !e.ctrlKey && !e.metaKey && !e.altKey && t !== $('#canvas'));
+    if (leave) { e.preventDefault(); setMode('design'); return; }
     if (t === $('#canvas')) testKey(e, 1);
     return;
   }
@@ -213,6 +215,16 @@ export function bindToolbar() {
     ctx.savePrefs();
     if (ctx.doc) applyZoom();
   });
+  const renderSel = $('#render');
+  if (renderSel) {
+    renderSel.value = ctx.renderMode;
+    renderSel.addEventListener('change', (e) => {
+      ctx.renderMode = e.target.value;
+      ctx.prefs.renderMode = ctx.renderMode;
+      ctx.savePrefs();
+      if (ctx.doc) applyZoom();
+    });
+  }
   new ResizeObserver(() => { if (ctx.doc && ctx.zoomSetting === 'fit') applyZoom(); }).observe($('#stage'));
   document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => {
     document.querySelectorAll('[data-tab]').forEach((k) => k.classList.toggle('on', k === b));

@@ -39,8 +39,23 @@ export function insertComponent(type) {
   ctx.hooks.changed();
 }
 
+function updateColumnsButton() {
+  const btn = $('#pal-columns');
+  if (!btn) return;
+  btn.textContent = ctx.palColumns === 1 ? '1 col' : '2 cols';
+  btn.title = ctx.palColumns === 1 ? 'Switch to two columns' : 'Switch to one column (long component names)';
+}
+
 export function initPaletteControls() {
-  const search = $('#pal-search'), clear = $('#pal-clear'), sel = $('#pal-group'), foldBtn = $('#pal-toggle-fold');
+  const search = $('#pal-search'), clear = $('#pal-clear'), sel = $('#pal-group'), foldBtn = $('#pal-toggle-fold'), colBtn = $('#pal-columns');
+  updateColumnsButton();
+  if (colBtn) colBtn.addEventListener('click', () => {
+    ctx.palColumns = ctx.palColumns === 1 ? 2 : 1;
+    ctx.prefs.palColumns = ctx.palColumns;
+    ctx.savePrefs();
+    updateColumnsButton();
+    renderPalette();
+  });
   if (sel) {
     sel.append(el('option', { value: '' }, `All groups (${ctx.GROUPS.length})`));
     for (const g of ctx.GROUPS) {
@@ -85,6 +100,7 @@ export function initPaletteControls() {
 
 export function renderPalette() {
   const p = $('#palette'), folded = new Set(ctx.prefs.folded);
+  p.classList.toggle('one-col', ctx.palColumns === 1);
   const res = ctx.filterPalette(ctx.COMPONENTS, ctx.GROUPS, { query: palQuery, group: palGroup });
   palVisible = res.items;
   if (palActiveIdx >= palVisible.length) palActiveIdx = palVisible.length ? 0 : -1;
@@ -192,7 +208,8 @@ export function renderOutline() {
   for (const { node: n, depth, matched } of res.rows) {
     const spec = ctx.byType[n.type], t = n.props.label || n.props.text || n.props.title || n.props.name || '';
     const cls = 'tree-row' + (n.id === ctx.selected ? ' sel' : '') + (res.active ? (matched ? ' match' : ' ancestor') : '');
-    const r = el('div', { class: cls, role: 'treeitem', 'data-id': n.id, style: `padding-left:${4 + depth * 14}px`,
+    const full = (spec ? spec.title : n.type) + (t ? ` · ${String(t)}` : '');
+    const r = el('div', { class: cls, role: 'treeitem', 'data-id': n.id, title: full, style: `padding-left:${4 + depth * 14}px`,
                           onpointerdown: (e) => { ctx.hooks.select(n.id); if (n !== ctx.doc.root) ctx.hooks.startDrag(e, { node: n }); } },
                  spec ? spec.title : n.type, t ? el('span', { class: 'kind' }, ` ${String(t).slice(0, 28)}`) : null);
     o.append(r);
@@ -297,6 +314,14 @@ function field(prop, n) {
   return el('label', { class: 'field' + (prop.kind === 'multiline' ? ' top' : '') }, el('span', { title: prop.key }, prop.label), input);
 }
 
+export function initPropControls() {
+  const search = $('#prop-search');
+  if (search) search.addEventListener('input', (e) => {
+    ctx.propQuery = e.target.value;
+    renderPanel();
+  });
+}
+
 export function renderPanel() {
   const panel = $('#props');
   panel.replaceChildren();
@@ -311,7 +336,10 @@ export function renderPanel() {
       el('button', { onclick: () => ctx.hooks.act('delete'), title: 'Del' }, 'Delete')));
   }
   if (spec && spec.note) panel.append(el('p', { class: 'note' }, spec.note));
-  if (spec) for (const prop of spec.props) panel.append(field(prop, n));
+  const q = ctx.propQuery.trim().toLowerCase();
+  const props = spec ? spec.props.filter((p) => !q || p.key.toLowerCase().includes(q) || String(p.label).toLowerCase().includes(q)) : [];
+  if (spec && q && props.length === 0) panel.append(el('p', { class: 'note' }, `No properties match "${ctx.propQuery.trim()}".`));
+  for (const prop of props) panel.append(field(prop, n));
   if (spec && spec.state) {
     const f = ctx.names.get(n.id);
     const parts = (spec.state === 'range' ? ['_low', '_high'] : spec.values || ['']).map((x) => `s->${f}${x}`);

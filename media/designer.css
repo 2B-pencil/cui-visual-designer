@@ -25,6 +25,7 @@
   --active: var(--vscode-list-activeSelectionBackground, #04395e);
   --active-fg: var(--vscode-list-activeSelectionForeground, #ffffff);
   --error: var(--vscode-inputValidation-errorBorder, #be1100);
+  --hc-border: var(--vscode-contrastBorder, transparent);
   --mark: #3b8eea;
   --drop: #f0a020;
   --font: var(--vscode-font-family, system-ui, sans-serif);
@@ -41,7 +42,10 @@ html:has(body[data-vscode-theme-kind="vscode-dark"]), html:has(body[data-vscode-
 body.vscode-dark, body.vscode-high-contrast,
 body[data-vscode-theme-kind="vscode-dark"], body[data-vscode-theme-kind="vscode-high-contrast"] { color-scheme: dark; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font: var(--fs)/1.4 var(--font); overflow: hidden; }
+/* In narrow panes, scroll the whole workspace instead of collapsing the docks to zero. */
+body { overflow-x: auto; overflow-y: hidden; }
 button, input, select, textarea { font: inherit; color: inherit; }
+button, input, select, textarea, .pal { outline: 1px solid var(--hc-border); outline-offset: -1px; }
 #palette, #outline, #stage, #props, #code { scrollbar-color: var(--scroll-thumb) transparent; scrollbar-width: thin; }
 #palette::-webkit-scrollbar, #outline::-webkit-scrollbar, #stage::-webkit-scrollbar,
 #props::-webkit-scrollbar, #code::-webkit-scrollbar { width: 10px; height: 10px; }
@@ -52,9 +56,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* Docks of columns on both sides of the preview (media/layout.js). Columns
    shrink before the preview gets narrower than 240px. */
-#app { display: flex; height: 100vh; }
+#app { display: flex; height: 100vh; min-width: 740px; }
 .dock { display: flex; flex: 0 1 auto; min-width: 0; }
-.col { display: flex; flex-direction: column; flex: 0 1 auto; min-width: 120px; min-height: 0; background: var(--side); }
+.col { display: flex; flex-direction: column; flex: 0 1 auto; min-width: 160px; min-height: 0; background: var(--side); }
 .panel { display: flex; flex-direction: column; flex: 1 1 0; min-height: 64px; overflow: hidden; }
 .panel-head { display: flex; align-items: center; gap: 4px; padding: 6px 10px 4px 4px; cursor: grab; user-select: none; flex: none; }
 .panel-head h2 { margin: 0; }
@@ -87,6 +91,7 @@ h3 { font-size: 11px; font-weight: 600; color: var(--muted); margin: 10px 0 4px;
 #pal-toggle-fold { flex: none; font-size: 11px; padding: 2px 7px; }
 #palette { overflow-y: auto; flex: 1; min-height: 0; padding: 4px 6px 8px 10px; }
 .pal-items { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 6px; }
+#palette.one-col .pal-items { grid-template-columns: 1fr; }
 .pal-group.folded .pal-items { display: none; }
 .pal-head { display: flex; align-items: center; gap: 6px; width: 100%; background: transparent; border: none; padding: 4px 2px; margin: 2px 0;
             font-size: 11px; font-weight: 600; color: var(--muted); text-align: left; border-radius: 3px; }
@@ -106,7 +111,8 @@ h3 { font-size: 11px; font-weight: 600; color: var(--muted); margin: 10px 0 4px;
 .tree-row { padding: 2px 4px; border-radius: 3px; cursor: default; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tree-row:hover { background: var(--hover); }
 .tree-row.ancestor { opacity: .55; }
-.tree-row.ancestor:hover, .tree-row.sel { opacity: 1; }
+.tree-row.ancestor:hover, .tree-row.sel, .tree-row.match { opacity: 1; }
+.tree-row.match { background: color-mix(in srgb, var(--focus) 16%, transparent); box-shadow: inset 2px 0 var(--focus); }
 .tree-row.sel { background: var(--active); color: var(--active-fg); }
 .tree-row .kind { color: var(--muted); }
 .tree-row.sel .kind { color: inherit; opacity: .8; }
@@ -152,12 +158,14 @@ body.test #overlay > * { display: none; }
 .box .tag { position: absolute; left: -2px; top: -20px; background: var(--mark); color: #fff; font-size: 11px; padding: 1px 6px; border-radius: 3px 3px 0 0; white-space: nowrap; }
 .box.tag-below .tag { top: auto; bottom: -20px; border-radius: 0 0 3px 3px; }
 .drop { position: absolute; background: var(--drop); pointer-events: none; border-radius: 2px; }
-#status { padding: 4px 10px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; min-height: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#status { padding: 4px 10px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; min-height: 24px; line-height: 1.35; max-height: 44px; white-space: normal; overflow: hidden; }
 #status b { color: var(--fg); font-weight: 600; }
 
 .tabs { display: flex; border-bottom: 1px solid var(--line); }
 .tabs button { flex: 1; border-radius: 0; background: transparent; border-bottom: 2px solid transparent; padding: 6px; }
 .tabs button.on { border-bottom-color: var(--focus); }
+#props-tools { padding: 6px 10px 0; flex: none; }
+#prop-search { width: 100%; font-size: 12px; }
 #props { overflow: auto; padding: 8px 10px 16px; flex: 1; }
 #code-pane { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 #code-pane[hidden] { display: none; }
@@ -179,3 +187,10 @@ body.test #overlay > * { display: none; }
 .note { color: var(--muted); font-size: 12px; margin: 6px 0; }
 
 #ghost { position: fixed; z-index: 10; pointer-events: none; padding: 4px 8px; border-radius: 4px; background: var(--btn-bg); color: var(--btn-fg); font-size: 12px; transform: translate(8px, 8px); }
+
+@media (max-width: 900px) {
+  #toolbar { gap: 4px; padding: 4px 6px; }
+  #toolbar label { font-size: 11px; }
+  #toolbar input[type=number] { width: 48px; }
+  #cjk-badge { display: none; }
+}

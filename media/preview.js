@@ -18,8 +18,9 @@ export function applyZoom() {
   Object.assign($('#frame').style, { width: w + 'px', height: h + 'px', transform: ctx.zoom === 1 ? '' : `scale(${ctx.zoom})` });
   $('#sizer').style.width = w * ctx.zoom + 'px';
   $('#sizer').style.height = h * ctx.zoom + 'px';
-  // Render at the zoomed resolution, so the preview stays sharp.
-  if (ctx.inst) { ctx.x.inst_resize(ctx.inst, w, h, (window.devicePixelRatio || 1) * ctx.zoom); poke(); }
+  // Crisp rasterizes at the zoomed size; Smooth supersamples to at least 1x when zoomed out.
+  const rasterZoom = ctx.renderMode === 'smooth' ? Math.max(ctx.zoom, 1) : ctx.zoom;
+  if (ctx.inst) { ctx.x.inst_resize(ctx.inst, w, h, (window.devicePixelRatio || 1) * rasterZoom); poke(); }
 }
 
 export function applyPreviewSettings() {
@@ -247,7 +248,7 @@ export function reportEvent(n) {
   status(`${esc(label(n))}: ${key.slice(3)} → ${did.length ? did.join(', ') : `nothing yet (set “${key.replace('_', ' ')}” to call a function)`}`);
 }
 
-export const hint = () => 'Drag components from the palette onto the preview, or click one to add it. <b>/</b> filters palette, <b>Ctrl+F</b> filters outline, <b>Del</b> deletes, <b>Alt+↑/↓</b> moves, <b>Ctrl+D</b> duplicates, <b>Esc</b> selects the parent.';
+export const hint = () => 'Drag components from the palette onto the preview, or click one to add it. <b>T</b> tries the UI (<b>D</b> or <b>Esc</b> returns), <b>/</b> filters palette, <b>Ctrl+F</b> filters outline, <b>Del</b> deletes, <b>Alt+↑/↓</b> moves, <b>Ctrl+D</b> duplicates, <b>Esc</b> selects the parent.';
 
 export function setMode(m) {
   ctx.mode = m;

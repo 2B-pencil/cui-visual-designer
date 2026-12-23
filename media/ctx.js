@@ -20,7 +20,12 @@ const el = (tag, attrs = {}, ...kids) => {
   return e;
 };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const status = (html) => { const s = $('#status'); if (s) s.innerHTML = html; };
+const status = (html) => {
+  const s = $('#status');
+  if (!s) return;
+  s.innerHTML = html;
+  s.title = s.textContent || '';
+};
 const propText = (v) => typeof v === 'boolean' ? (v ? 'true' : 'false') : String(v);
 
 // cui_key values (include/cui/cui.h), as web/site/js/preview.js maps them
@@ -55,6 +60,9 @@ export const ctx = {
   order: [], parentOf: new Map(), names: new Map(),
   dirty: true, raf: 0, lastT: 0, wakeAt: 0,
   zoomSetting: prefs.zoom || 'fit', zoom: 1,
+  renderMode: prefs.renderMode === 'smooth' ? 'smooth' : 'crisp',
+  palColumns: prefs.palColumns === 1 ? 1 : 2,
+  propQuery: '',
   drag: null, dropHint: null, lastOverlayPt: null,
   postTimer: 0,
   palQuery: '', palGroup: '', palActiveIdx: -1, palVisible: [],
