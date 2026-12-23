@@ -14,7 +14,7 @@ const { readCuiApi } = require('../scripts/cui.js');
 const api = readCuiApi();
 const cSrc = fs.readFileSync(path.join(HERE, 'native/designer.c'), 'utf8');
 const codegenSrc = fs.readFileSync(path.join(HERE, 'media/codegen.js'), 'utf8');
-const designerJsSrc = fs.readFileSync(path.join(HERE, 'media/designer.js'), 'utf8');
+const ctxJsSrc = fs.readFileSync(path.join(HERE, 'media/ctx.js'), 'utf8');
 
 // 1. JS <-> C 1:1 parity
 const kindMatch = cSrc.match(/dsg_kind_names\[[^\]]*\]\s*=\s*\{([\s\S]*?)\};/);
@@ -48,10 +48,10 @@ assert.deepStrictEqual(
   apiAccents,
   'schemas/cui.schema.json preview.accent matches cui_accent in cui-api.json'
 );
-const jsAccentsMatch = designerJsSrc.match(/const ACCENTS\s*=\s*\[([^\]]+)\]/);
-assert.ok(jsAccentsMatch, 'ACCENTS found in media/designer.js');
+const jsAccentsMatch = ctxJsSrc.match(/const ACCENTS\s*=\s*\[([^\]]+)\]/);
+assert.ok(jsAccentsMatch, 'ACCENTS found in media/ctx.js');
 const jsAccents = [...jsAccentsMatch[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
-assert.deepStrictEqual(jsAccents, apiAccents, 'media/designer.js ACCENTS matches cui_accent in cui-api.json');
+assert.deepStrictEqual(jsAccents, apiAccents, 'media/ctx.js ACCENTS matches cui_accent in cui-api.json');
 
 // 4. Icons in build/dsg_icons.inc, defaults, and samples match cui-api.json
 const iconInc = path.join(HERE, 'build/dsg_icons.inc');
