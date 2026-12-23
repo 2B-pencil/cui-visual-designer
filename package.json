@@ -75,6 +75,7 @@
     "build": "node scripts/build.mjs",
     "build:clean": "node scripts/build.mjs --clean",
     "dev": "node test/serve.js",
+    "font": "node scripts/build-font.mjs",
     "verify": "npm run build && npm test",
     "vscode:prepublish": "npm run build",
     "package": "npx --yes @vscode/vsce package",
