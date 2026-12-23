@@ -8,10 +8,12 @@ const { createHash } = require('node:crypto');
 const { execFileSync } = require('node:child_process');
 const { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } = require('node:fs');
 const path = require('node:path');
+const { resolveToolchain } = require('./toolchain.js');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
+const BUILD_DIR = resolveToolchain().BUILD_DIR;
 const MANIFEST_PATH = path.join(REPO_ROOT, 'cui.json');
-const API_JSON_PATH = path.join(REPO_ROOT, 'build', 'cui-api.json');
+const API_JSON_PATH = path.join(BUILD_DIR, 'cui-api.json');
 const EXPECTED_API_SCHEMA_VERSION = 1;
 
 function readCuiManifest() {
@@ -39,7 +41,7 @@ function validateCuiDir(dir, sourceLabel) {
 }
 
 function resolvePython() {
-  const candidates = process.env.PYTHON ? [process.env.PYTHON] : ['python3', 'python'];
+  const candidates = [resolveToolchain().PYTHON];
   for (const bin of candidates) {
     try {
       const out = execFileSync(bin, ['-c', 'import sys; print(sys.version_info[:2] >= (3, 8))'], {
@@ -102,7 +104,13 @@ function readCuiApi(apiPath = API_JSON_PATH) {
 }
 
 function getCachedCuiDir(manifest = readCuiManifest()) {
-  return path.join(REPO_ROOT, 'build', 'cui', manifest.rev);
+  return path.join(BUILD_DIR, 'cui', manifest.rev);
+}
+
+// Local sibling checkout (../CUI), used by default when present so the dev branch is picked up.
+function localSiblingCuiDir() {
+  const sibling = path.resolve(REPO_ROOT, '..', 'CUI');
+  return existsSync(sibling) ? validateCuiDir(sibling, 'local sibling CUI') : null;
 }
 
 // Synchronous lookup used by test scripts after `npm run build` (or with CUI_DIR).
@@ -110,6 +118,8 @@ function resolveCuiDir() {
   if (process.env.CUI_DIR && process.env.CUI_DIR.trim()) {
     return validateCuiDir(path.resolve(process.env.CUI_DIR.trim()), 'CUI_DIR');
   }
+  const local = localSiblingCuiDir();
+  if (local) return local;
   const manifest = readCuiManifest();
   const cached = getCachedCuiDir(manifest);
   const marker = path.join(cached, '.cui-ready');
@@ -127,6 +137,11 @@ async function ensureCuiDir() {
     const dir = validateCuiDir(path.resolve(process.env.CUI_DIR.trim()), 'CUI_DIR');
     console.log(`cui: using local CUI_DIR=${dir}`);
     return dir;
+  }
+  const local = localSiblingCuiDir();
+  if (local) {
+    console.log(`cui: using local CUI=${local}`);
+    return local;
   }
 
   const manifest = readCuiManifest();

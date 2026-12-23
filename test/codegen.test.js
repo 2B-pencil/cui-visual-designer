@@ -4,6 +4,8 @@
 const fs = require('fs'), path = require('path'), os = require('os'), assert = require('assert'), { execFileSync } = require('child_process');
 const { generate, generateNode } = require('../media/codegen.js');
 const { resolveCuiDir } = require('../scripts/cui.js');
+const { resolveToolchain } = require('../scripts/toolchain.js');
+const CC = resolveToolchain().CC;
 const root = resolveCuiDir();
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'cui-designer-'));
 let failed = 0;
@@ -13,7 +15,7 @@ for (const f of fs.readdirSync(path.join(__dirname, '../samples')).filter((f) =>
   fs.writeFileSync(path.join(out, g.headerName), g.header);
   fs.writeFileSync(path.join(out, g.sourceName), g.source);
   try {
-    execFileSync('clang', ['-std=c99', '-fsyntax-only', '-Wall', '-Wextra', '-Werror', '-I', path.join(root, 'include'), path.join(out, g.sourceName)], { stdio: 'pipe' });
+    execFileSync(CC, ['-std=c99', '-fsyntax-only', '-Wall', '-Wextra', '-Werror', '-I', path.join(root, 'include'), path.join(out, g.sourceName)], { stdio: 'pipe' });
     console.log(`ok   ${f} -> ${g.sourceName}`);
   } catch (e) {
     failed++;
@@ -93,7 +95,7 @@ const driftDoc = {
 const driftGen = generate(driftDoc, 'drift_check');
 fs.writeFileSync(path.join(out, driftGen.headerName), driftGen.header);
 fs.writeFileSync(path.join(out, driftGen.sourceName), driftGen.source);
-execFileSync('clang', ['-std=c99', '-fsyntax-only', '-Wall', '-Wextra', '-Werror', '-I', path.join(root, 'include'), path.join(out, driftGen.sourceName)], { stdio: 'pipe' });
+execFileSync(CC, ['-std=c99', '-fsyntax-only', '-Wall', '-Wextra', '-Werror', '-I', path.join(root, 'include'), path.join(out, driftGen.sourceName)], { stdio: 'pipe' });
 assert.match(driftGen.source, /CUI_SPINNER_FILL_DRAIN/);
 assert.match(driftGen.source, /CUI_SPINNER_PLASMA/);
 assert.match(driftGen.source, /CUI_COLOR_SURFACE_RAISED/);

@@ -1,7 +1,7 @@
 // Builds the designer's preview module: CUI compiled to WebAssembly with plain
 // clang + wasm-ld, plus the designer's interpreter (native/designer.c).
 // Output: media/designer.wasm and media/runtime.js.
-import { execFile } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import {
   copyFileSync,
   existsSync,
@@ -16,15 +16,17 @@ import { availableParallelism } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { API_JSON_PATH, ensureCuiDir, exportCuiApi, readCuiApi, REPO_ROOT } from './cui.js';
+import { resolveToolchain } from './toolchain.js';
 
 const execFileAsync = promisify(execFile);
+const toolchain = resolveToolchain();
 
 const CLEAN = process.argv.includes('--clean');
-const CC = process.env.CC || 'clang';
-const WASM_LD = process.env.WASM_LD || 'wasm-ld';
+const CC = toolchain.CC;
+const WASM_LD = toolchain.WASM_LD;
 const JOBS = Math.max(1, Number(process.env.JOBS) || availableParallelism() || 4);
 
-const OUT = path.join(REPO_ROOT, 'build');
+const OUT = toolchain.BUILD_DIR;
 const OBJ = path.join(OUT, 'obj');
 const MEDIA = path.join(REPO_ROOT, 'media');
 
@@ -83,15 +85,22 @@ async function main() {
   mkdirSync(OUT, { recursive: true });
   mkdirSync(MEDIA, { recursive: true });
 
-  // Reset object directory whenever the CUI source location changes or --clean is requested.
+  // Reset object directory whenever the CUI source/branch changes or --clean is requested.
+  let cuiRev = '';
+  try {
+    cuiRev = execFileSync('git', ['-C', cuiDir, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  } catch {
+    // Non-git CUI checkout (cached archive): fall back to the path alone.
+  }
+  const sourceStamp = `${cuiDir}\n${cuiRev}\n`;
   const sourceStampPath = path.join(OBJ, '.cui-source');
-  const prevSource = existsSync(sourceStampPath) ? readFileSync(sourceStampPath, 'utf8').trim() : '';
-  const sourceChanged = CLEAN || prevSource !== cuiDir;
+  const prevSource = existsSync(sourceStampPath) ? readFileSync(sourceStampPath, 'utf8') : '';
+  const sourceChanged = CLEAN || prevSource !== sourceStamp;
   if (sourceChanged) {
     rmSync(OBJ, { recursive: true, force: true });
   }
   mkdirSync(OBJ, { recursive: true });
-  writeFileSync(sourceStampPath, `${cuiDir}\n`, 'utf8');
+  writeFileSync(sourceStampPath, sourceStamp, 'utf8');
 
   const apiPath = exportCuiApi(cuiDir, API_JSON_PATH, { force: sourceChanged });
   const api = readCuiApi(apiPath);

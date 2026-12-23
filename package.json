@@ -1,9 +1,9 @@
 {
-  "name": "cui-visual-designer",
-  "displayName": "CUI Visual Designer",
+  "name": "cui-visual-designer-dev",
+  "displayName": "CUI Visual Designer (Local Dev)",
   "description": "Visual UI designer for CUI: build CUI interfaces with drag and drop, live WebAssembly preview, and instant C99 code generation.",
-  "version": "1.2.0",
-  "publisher": "Urquelle",
+  "version": "1.2.1-dev.1",
+  "publisher": "2B-pencil",
   "license": "MIT",
   "icon": "icon.png",
   "galleryBanner": {
@@ -71,7 +71,11 @@
   },
   "scripts": {
     "fetch-cui": "node scripts/cui.js",
+    "toolchain": "node scripts/toolchain.js",
     "build": "node scripts/build.mjs",
+    "build:clean": "node scripts/build.mjs --clean",
+    "dev": "node test/serve.js",
+    "verify": "npm run build && npm test",
     "vscode:prepublish": "npm run build",
     "package": "npx --yes @vscode/vsce package",
     "test": "node test/parity.test.js && node test/codegen.test.js && node --no-warnings test/fidelity.mjs && node test/palette.test.js && node test/outline.test.js && node test/presets.test.js && node test/extension.test.js && node --no-warnings test/scroll.test.mjs && node --no-warnings test/smoke.mjs"

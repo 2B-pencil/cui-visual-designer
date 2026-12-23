@@ -192,7 +192,8 @@ function dropPanel() {
   const layout = prefs.layout;
   let src = null, k = -1;
   for (const side of SIDES) for (const c of layout[side]) { const i = c.panels.findIndex((p) => p.id === id); if (i >= 0) { src = c; k = i; } }
-  const entry = src.panels[k];
+  const entry = src && src.panels[k];
+  if (!entry) return;
   if (t.col !== undefined) {
     const col = layout[t.side][t.col];
     let at = t.at;

@@ -9,10 +9,18 @@
   --input-bg: var(--vscode-input-background, #313131);
   --input-fg: var(--vscode-input-foreground, #cccccc);
   --input-line: var(--vscode-input-border, #3c3c3c);
+  --dropdown-bg: var(--vscode-dropdown-background, var(--input-bg));
+  --dropdown-fg: var(--vscode-dropdown-foreground, var(--input-fg));
+  --dropdown-line: var(--vscode-dropdown-border, var(--input-line));
   --btn-bg: var(--vscode-button-background, #0078d4);
   --btn-fg: var(--vscode-button-foreground, #ffffff);
+  --btn-hover: var(--vscode-button-hoverBackground, var(--btn-bg));
   --btn2-bg: var(--vscode-button-secondaryBackground, #313131);
   --btn2-fg: var(--vscode-button-secondaryForeground, #cccccc);
+  --btn2-hover: var(--vscode-button-secondaryHoverBackground, #3a3a3a);
+  --check-bg: var(--vscode-checkbox-background, var(--btn-bg));
+  --scroll-thumb: var(--vscode-scrollbarSlider-background, rgba(121, 121, 121, .4));
+  --scroll-hover: var(--vscode-scrollbarSlider-hoverBackground, rgba(100, 100, 100, .7));
   --hover: var(--vscode-list-hoverBackground, #2a2d2e);
   --active: var(--vscode-list-activeSelectionBackground, #04395e);
   --active-fg: var(--vscode-list-activeSelectionForeground, #ffffff);
@@ -24,8 +32,23 @@
   --fs: var(--vscode-font-size, 13px);
 }
 * { box-sizing: border-box; }
+/* Native select popups and scrollbars follow the VS Code theme, not the OS theme.
+   VS Code puts the theme class on <body>, while Chromium reads color-scheme from
+   <html> for root/descendant native controls, so mirror it onto <html> too. */
+:root { color-scheme: light; }
+html:has(body.vscode-dark), html:has(body.vscode-high-contrast),
+html:has(body[data-vscode-theme-kind="vscode-dark"]), html:has(body[data-vscode-theme-kind="vscode-high-contrast"]),
+body.vscode-dark, body.vscode-high-contrast,
+body[data-vscode-theme-kind="vscode-dark"], body[data-vscode-theme-kind="vscode-high-contrast"] { color-scheme: dark; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font: var(--fs)/1.4 var(--font); overflow: hidden; }
 button, input, select, textarea { font: inherit; color: inherit; }
+#palette, #outline, #stage, #props, #code { scrollbar-color: var(--scroll-thumb) transparent; scrollbar-width: thin; }
+#palette::-webkit-scrollbar, #outline::-webkit-scrollbar, #stage::-webkit-scrollbar,
+#props::-webkit-scrollbar, #code::-webkit-scrollbar { width: 10px; height: 10px; }
+#palette::-webkit-scrollbar-thumb, #outline::-webkit-scrollbar-thumb, #stage::-webkit-scrollbar-thumb,
+#props::-webkit-scrollbar-thumb, #code::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border: 2px solid transparent; background-clip: padding-box; border-radius: 6px; }
+#palette::-webkit-scrollbar-thumb:hover, #outline::-webkit-scrollbar-thumb:hover, #stage::-webkit-scrollbar-thumb:hover,
+#props::-webkit-scrollbar-thumb:hover, #code::-webkit-scrollbar-thumb:hover { background: var(--scroll-hover); border: 2px solid transparent; background-clip: padding-box; }
 
 /* Docks of columns on both sides of the preview (media/layout.js). Columns
    shrink before the preview gets narrower than 240px. */
@@ -58,7 +81,7 @@ h3 { font-size: 11px; font-weight: 600; color: var(--muted); margin: 10px 0 4px;
 #pal-search, #outline-search { width: 100%; min-width: 0; padding: 3px 22px 3px 6px; font-size: 12px; }
 #pal-search::-webkit-search-cancel-button, #outline-search::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
 #pal-clear, #outline-clear { position: absolute; right: 2px; padding: 0 5px; line-height: 18px; background: transparent; color: var(--muted); border: none; font-size: 14px; }
-#pal-clear:hover, #outline-clear:hover { color: var(--fg); filter: none; }
+#pal-clear:hover, #outline-clear:hover { color: var(--fg); }
 .pal-filter-row { display: flex; align-items: center; gap: 4px; }
 #pal-group { flex: 1; min-width: 0; font-size: 11px; padding: 2px 4px; }
 #pal-toggle-fold { flex: none; font-size: 11px; padding: 2px 7px; }
@@ -67,7 +90,7 @@ h3 { font-size: 11px; font-weight: 600; color: var(--muted); margin: 10px 0 4px;
 .pal-group.folded .pal-items { display: none; }
 .pal-head { display: flex; align-items: center; gap: 6px; width: 100%; background: transparent; border: none; padding: 4px 2px; margin: 2px 0;
             font-size: 11px; font-weight: 600; color: var(--muted); text-align: left; border-radius: 3px; }
-.pal-head:hover { background: var(--hover); filter: none; }
+.pal-head:hover { background: var(--hover); }
 .pal-head::before { content: ''; width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent;
                     border-top: 5px solid currentColor; transition: transform .1s; }
 .pal-group.folded .pal-head::before { transform: rotate(-90deg); }
@@ -94,12 +117,18 @@ h3 { font-size: 11px; font-weight: 600; color: var(--muted); margin: 10px 0 4px;
 #toolbar input[type=number] { width: 64px; }
 #toolbar .fill { flex: 1; }
 input, select, textarea { background: var(--input-bg); color: var(--input-fg); border: 1px solid var(--input-line); border-radius: 3px; padding: 3px 5px; outline: none; }
+select { background: var(--dropdown-bg); color: var(--dropdown-fg); border-color: var(--dropdown-line); }
+select option { background: var(--dropdown-bg); color: var(--dropdown-fg); }
+select option:checked { background: var(--active); color: var(--active-fg); }
 input:focus, select:focus, textarea:focus { border-color: var(--focus); }
 input.bad { border-color: var(--error); }
+input[type=checkbox] { accent-color: var(--check-bg); }
 button { background: var(--btn2-bg); color: var(--btn2-fg); border: 1px solid transparent; border-radius: 3px; padding: 3px 10px; cursor: pointer; }
-button:hover { filter: brightness(1.15); }
+button:hover:not(:disabled) { background: var(--btn2-hover); }
+button:disabled { opacity: .45; cursor: default; }
 button:focus-visible { outline: 1px solid var(--focus); }
 #gen { background: var(--btn-bg); color: var(--btn-fg); }
+#gen:hover:not(:disabled) { background: var(--btn-hover); }
 .seg { display: inline-flex; border: 1px solid var(--input-line); border-radius: 4px; overflow: hidden; }
 .seg button { border-radius: 0; background: transparent; }
 .seg button.on { background: var(--btn-bg); color: var(--btn-fg); }

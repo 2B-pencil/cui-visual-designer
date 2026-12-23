@@ -16,16 +16,19 @@ if (typeof globalThis.document === 'undefined') globalThis.document = { createEl
 const require = createRequire(import.meta.url);
 const { generate, resolveNames, walk } = require('../media/codegen.js');
 const { resolveCuiDir } = require('../scripts/cui.js');
+const { resolveToolchain } = require('../scripts/toolchain.js');
+const toolchain = resolveToolchain();
 const HERE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ROOT = resolveCuiDir();
-const OUT = path.join(HERE, 'build', 'fidelity');
+const BUILD = toolchain.BUILD_DIR;
+const OUT = path.join(BUILD, 'fidelity');
 mkdirSync(OUT, { recursive: true });
 const ACCENTS = ['neutral', 'violet', 'blue', 'green', 'amber', 'orange', 'coral', 'rose'];
 const CFLAGS = ['--target=wasm32', '-O2', '-std=c99', '-g0', '-mbulk-memory', '-mnontrapping-fptoint', '-msign-ext', '-msimd128',
   '-fno-stack-protector', '-ffunction-sections', '-fdata-sections', '-Wall', '-Wextra', '-Werror',
   '-isystem', path.join(ROOT, 'web/shim/include'), '-I', path.join(ROOT, 'include'), '-I', path.join(ROOT, 'src'), '-I', path.join(ROOT, 'web/host')];
 const LDFLAGS = ['--no-entry', '--gc-sections', '--strip-all', '-z', 'stack-size=4194304', '--initial-memory=16777216', '--max-memory=4294967296'];
-const objs = readdirSync(path.join(HERE, 'build/obj')).filter((f) => f.endsWith('.o') && f !== 'designer.o').map((f) => path.join(HERE, 'build/obj', f));
+const objs = readdirSync(path.join(BUILD, 'obj')).filter((f) => f.endsWith('.o') && f !== 'designer.o').map((f) => path.join(BUILD, 'obj', f));
 
 async function render(source, doc, design) {
   const mod = await loadModule(source);
@@ -79,8 +82,8 @@ for (const f of readdirSync(path.join(HERE, 'samples')).filter((f) => f.endsWith
     `void web_content_build(int i, cui_ctx *ui, int f) { (void)i; (void)f; if (!ready) { ${prefix}_ui_init(&state); ready = 1; } ${prefix}_ui_build(ui, &state); }\n`);
   const wasm = path.join(OUT, `${base}.wasm`);
   try {
-    for (const c of [g.sourceName, `${base}_host.c`]) execFileSync('clang', [...CFLAGS, '-c', path.join(OUT, c), '-o', path.join(OUT, c + '.o')], { stdio: 'pipe' });
-    execFileSync('wasm-ld', [...LDFLAGS, path.join(OUT, g.sourceName + '.o'), path.join(OUT, `${base}_host.c.o`), ...objs, '-o', wasm], { stdio: 'pipe' });
+    for (const c of [g.sourceName, `${base}_host.c`]) execFileSync(toolchain.CC, [...CFLAGS, '-c', path.join(OUT, c), '-o', path.join(OUT, c + '.o')], { stdio: 'pipe' });
+    execFileSync(toolchain.WASM_LD, [...LDFLAGS, path.join(OUT, g.sourceName + '.o'), path.join(OUT, `${base}_host.c.o`), ...objs, '-o', wasm], { stdio: 'pipe' });
   } catch (e) { failed++; console.log(`FAIL ${f}: build\n${e.stderr}`); continue; }
   const as = await render(designer, doc, true), bs = await render(readFileSync(wasm), doc, false);
   const diffs = as.map((a, k) => {

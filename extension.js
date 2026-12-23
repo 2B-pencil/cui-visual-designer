@@ -11,6 +11,8 @@ const VIEW_TYPE = 'cui.designer';
 const PREFS_KEY = 'cuiDesigner.prefs';   // the panel layout and the folded palette groups, the same for every design
 const baseNameOf = (uri) => path.basename(uri.fsPath).replace(/\.cui\.json$/i, '');
 
+const reportError = (what, e) => vscode.window.showErrorMessage(`${what}: ${e && e.message ? e.message : String(e)}`);
+
 // Writes <name>.ui.h and <name>.ui.c next to the design.
 async function writeCode(document, announce) {
   let doc;
@@ -18,14 +20,18 @@ async function writeCode(document, announce) {
     vscode.window.showErrorMessage(`CUI Designer: ${path.basename(document.fileName)} is not valid JSON: ${e.message}`);
     return;
   }
-  const g = generate(doc, baseNameOf(document.uri));
-  const dir = vscode.Uri.joinPath(document.uri, '..');
-  const enc = new TextEncoder();
-  await vscode.workspace.fs.writeFile(vscode.Uri.joinPath(dir, g.headerName), enc.encode(g.header));
-  await vscode.workspace.fs.writeFile(vscode.Uri.joinPath(dir, g.sourceName), enc.encode(g.source));
-  const msg = `CUI Designer: wrote ${g.headerName} and ${g.sourceName}`;
-  if (announce) vscode.window.showInformationMessage(msg);
-  else vscode.window.setStatusBarMessage(msg, 4000);
+  try {
+    const g = generate(doc, baseNameOf(document.uri));
+    const dir = vscode.Uri.joinPath(document.uri, '..');
+    const enc = new TextEncoder();
+    await vscode.workspace.fs.writeFile(vscode.Uri.joinPath(dir, g.headerName), enc.encode(g.header));
+    await vscode.workspace.fs.writeFile(vscode.Uri.joinPath(dir, g.sourceName), enc.encode(g.source));
+    const msg = `CUI Designer: wrote ${g.headerName} and ${g.sourceName}`;
+    if (announce) vscode.window.showInformationMessage(msg);
+    else vscode.window.setStatusBarMessage(msg, 4000);
+  } catch (e) {
+    reportError(`CUI Designer: could not write C code for ${path.basename(document.fileName)}`, e);
+  }
 }
 
 class DesignerProvider {
@@ -55,9 +61,11 @@ class DesignerProvider {
           fromWebview = m.text;
           const edit = new vscode.WorkspaceEdit();
           edit.replace(document.uri, new vscode.Range(0, 0, document.lineCount, 0), m.text);
-          await vscode.workspace.applyEdit(edit);
+          await vscode.workspace.applyEdit(edit).catch((e) => reportError('CUI Designer: could not apply the edit', e));
         } else if (m.type === 'prefs') {
-          if (m.prefs && typeof m.prefs === 'object') this.context.globalState.update(PREFS_KEY, m.prefs);
+          if (m.prefs && typeof m.prefs === 'object') {
+            this.context.globalState.update(PREFS_KEY, m.prefs).catch((e) => reportError('CUI Designer: could not save the layout', e));
+          }
         } else if (m.type === 'generate') writeCode(document, true);
         else if (m.type === 'error') vscode.window.showErrorMessage(m.message);
       }),
@@ -93,7 +101,10 @@ function activate(context) {
         : vscode.workspace.workspaceFolders?.[0]?.uri;
       if (!dir) { vscode.window.showErrorMessage('CUI Designer: open a folder first.'); return; }
       const uri = vscode.Uri.joinPath(dir, `${name}.cui.json`);
-      try { await vscode.workspace.fs.stat(uri); vscode.window.showErrorMessage(`CUI Designer: ${name}.cui.json already exists.`); return; } catch (e) { /* free */ }
+      try { await vscode.workspace.fs.stat(uri); vscode.window.showErrorMessage(`CUI Designer: ${name}.cui.json already exists.`); return; }
+      catch (e) {
+        if (!/FileNotFound|ENOENT/.test(e.code || e.message || '')) { reportError('CUI Designer: could not check the target file', e); return; }
+      }
       await vscode.workspace.fs.writeFile(uri, new TextEncoder().encode(JSON.stringify(newDocument(name), null, 2) + '\n'));
       await vscode.commands.executeCommand('vscode.openWith', uri, VIEW_TYPE);
     }),

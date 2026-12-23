@@ -2100,7 +2100,7 @@
           let eArg = 'NULL, 0';
           if (edg.length) {
             const eArr = `${prefix}_${field}_edges`;
-            arrays.push(`static const cui_graph_edge ${eArr}[] = {\n${edg.map((e) => `    { ${e.from}, ${e.to} },`).join('\n')}\n};`);
+            arrays.push(`static const cui_graph_edge ${eArr}[] = {\n${edg.map((e) => `    { .from = ${e.from}, .to = ${e.to} },`).join('\n')}\n};`);
             eArg = `${eArr}, ${edg.length}`;
           }
           const h = handlerCall(p, 'on_click');

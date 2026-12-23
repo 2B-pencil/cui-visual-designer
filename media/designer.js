@@ -86,7 +86,7 @@ function load(text, name) {
   index();
   if (selected && !nodeById(selected)) selected = null;
   syncToolbar();
-  if (mod) { applyPreviewSettings(); sendToPreview(); }
+  if (inst) { applyPreviewSettings(); sendToPreview(); }
   renderOutline(); renderPanel(); renderCode();
 }
 
@@ -143,7 +143,13 @@ function sendToPreview() {
   poke();
 }
 
-const previewSize = () => ({ w: Math.max(120, +doc.preview.width || 480), h: Math.max(80, +doc.preview.height || 360) });
+// Same bounds as the W/H inputs in designer.html; keep the preview and the inputs in sync.
+const MIN_PREVIEW_W = 120, MAX_PREVIEW_W = 4000, MIN_PREVIEW_H = 80, MAX_PREVIEW_H = 4000;
+const clampSize = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(+v || lo)));
+const previewSize = () => ({
+  w: clampSize(doc.preview.width || 480, MIN_PREVIEW_W, MAX_PREVIEW_W),
+  h: clampSize(doc.preview.height || 360, MIN_PREVIEW_H, MAX_PREVIEW_H),
+});
 
 // Zoom is the viewer's, not the design's: "fit" shrinks a large preview to the stage, never enlarges it.
 let zoomSetting = 'fit', zoom = 1;
@@ -924,8 +930,22 @@ function bindToolbar() {
   $('#accent').append(...ACCENTS.map((a) => el('option', { value: a }, a)));
   document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
   const setPreview = (k, v, typing) => { doc.preview[k] = v; applyPreviewSettings(); changed({ keepPanel: true, typing }); };
-  $('#pw').addEventListener('input', (e) => { if (+e.target.value >= 120) { setPreview('width', +e.target.value, true); syncPresetSelect(previewSize().w, previewSize().h); } });
-  $('#ph').addEventListener('input', (e) => { if (+e.target.value >= 80) { setPreview('height', +e.target.value, true); syncPresetSelect(previewSize().w, previewSize().h); } });
+  $('#pw').addEventListener('input', (e) => {
+    if (+e.target.value >= MIN_PREVIEW_W) {
+      const w = clampSize(e.target.value, MIN_PREVIEW_W, MAX_PREVIEW_W);
+      e.target.value = w;
+      setPreview('width', w, true);
+      syncPresetSelect(previewSize().w, previewSize().h);
+    }
+  });
+  $('#ph').addEventListener('input', (e) => {
+    if (+e.target.value >= MIN_PREVIEW_H) {
+      const h = clampSize(e.target.value, MIN_PREVIEW_H, MAX_PREVIEW_H);
+      e.target.value = h;
+      setPreview('height', h, true);
+      syncPresetSelect(previewSize().w, previewSize().h);
+    }
+  });
   $('#theme').addEventListener('change', (e) => setPreview('theme', e.target.value));
   $('#accent').addEventListener('change', (e) => setPreview('accent', e.target.value));
   $('#gen').addEventListener('click', () => host.postMessage({ type: 'generate' }));
@@ -952,6 +972,23 @@ window.addEventListener('message', (e) => {
   if (m && m.type === 'load') load(m.text, m.fileName);
 });
 
+async function loadCjkFont() {
+  const url = document.body.dataset.font;
+  if (!url || !x.inst_add_font_fallback) return;
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return;
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    const ptr = x.web_alloc(bytes.length);
+    if (!ptr) return;
+    new Uint8Array(mod.memory().buffer, ptr, bytes.length).set(bytes);
+    x.inst_add_font_fallback(inst, ptr, bytes.length);
+    x.web_free(ptr);
+  } catch (e) {
+    console.warn('CUI Designer: CJK font fallback unavailable', e);
+  }
+}
+
 async function main() {
   initLayout(prefs, savePrefs);
   initPaletteControls();
@@ -974,6 +1011,7 @@ async function main() {
     icons.append(el('option', { value: new TextDecoder().decode(u8.subarray(p, end)) }));
   }
   inst = x.inst_new(0, 480, 360, window.devicePixelRatio || 1, 0, -1, 0);
+  await loadCjkFont();
   bindOverlay();
   bindCanvas();
   status(hint());
