@@ -57,7 +57,7 @@ CUI 内建字体只有拉丁字形；WASM 预览读不到 Windows 系统字体�
 - `media/designer.html` 通过 `data-font` 指向字体，`media/designer.js` 的 `loadCjkFont()` 把字节经 `web_alloc` 传入 WASM。
 - 生成的 `.ui.c` 在原生 Windows 程序下由本地 CUI 的 `cui_ctx_desc.load_system_cjk` 加载系统字体，不需要改 `codegen.js`。
 
-**已知限制**：缩小预览到 Fit（如 55%）时 CUI 会按缩小后的字号重新光栅化字形，密集汉字笔画会偏糊；这是小字号栅格化的固有表现，100% 缩放或原生窗口显示正常。
+**已知限制**：缩小预览到 Fit（如 55%）时 CUI 会按缩小后的字号重新光栅化字形，密集汉字笔画会偏糊；工具栏的 `Crisp / Smooth` 可切换渲染策略（`Crisp` 默认，按缩放尺寸栅格化更锐利；`Smooth` 至少按 1× 超采样后由浏览器降采样更柔和），100% 缩放或原生窗口显示正常。
 
 ### 3.2 主题一致性
 
@@ -80,6 +80,7 @@ CUI 内建字体只有拉丁字形；WASM 预览读不到 Windows 系统字体�
 | 2 | 可重复的 CJK 字体子集构建脚本（`npm run font`），支持自定义补字与镜像回退 | 见 `git log` |
 | 3 | webview 端按职责拆分为 6 个 ES 模块，保持 `window.cuiDesigner` 兼容 API 与全部回归测试 | 见 `git log` |
 | 4 | CJK 状态徽标、缩放记忆、Try it 的 Esc 退出、NaN 输入与切换文档的防抖屏障 | 见 `git log` |
+| 5 | 设计面板细节优化（见 4.3）：命中高亮、快捷键一致、状态栏全文、单/双列、窄视口、属性过滤、高对比度、Crisp/Smooth | 见 `git log` |
 
 ### 4.1 字体子集扩展（阶段 2）
 
@@ -105,6 +106,19 @@ npm run font -- --extra my-terms.txt             # 追加自造词/生僻字（�
 | `media/designer.js` | 入口：装配 `ctx.hooks`、启动 `main()`、暴露 `window.cuiDesigner` 测试 API |
 
 以后给 CUI 加新属性时，通常只需改 `model.js` / `panels.js` / `preview.js` 之一，不必在千行文件里定位。
+
+### 4.3 设计面板细节优化（阶段 5）
+
+| 项目 | 行为 | 相关文件 |
+|---|---|---|
+| 大纲搜索命中高亮 | `.tree-row.match` 用 `--focus` 左侧竖条 + 浅底突出命中项，非命中祖先降透明度 | `media/designer.css` |
+| 模式快捷键一致 | `T` 进入 Try it，`D`（预览未接管文字输入时）或 `Esc` 返回 Design；状态栏提示同步 | `media/interaction.js`、`media/preview.js`、`media/designer.html` |
+| 状态栏可读全文 | 允许折行（最多两行）并设 `title` 悬停查看完整提示/事件说明 | `media/ctx.js`、`media/designer.css` |
+| 长名称不丢信息 | 组件面板可切单列/双列（`2 cols` 按钮），大纲行补 `title` 显示完整标签 | `media/panels.js`、`media/designer.css` |
+| 窄视口保护 | `#app` 最小宽 740px，窄于该宽度时整体横向滚动而非把左右面板压到 0；工具栏紧凑化 | `media/designer.css` |
+| 属性过滤 | 属性面板顶部搜索框，按属性名或标签过滤当前节点字段 | `media/panels.js`、`media/designer.html` |
+| 高对比度边框 | `--vscode-contrastBorder` 映射到按钮/输入框/组件卡片的 outline | `media/designer.css` |
+| 清晰度切换 | 工具栏 `Crisp / Smooth` 选择 Fit 缩小时的栅格化策略，记忆到 `prefs` | `media/preview.js`、`media/interaction.js`、`media/ctx.js` |
 
 ## 5. CUI dev 新增属性时的同步流程
 
