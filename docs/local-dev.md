@@ -76,15 +76,39 @@ CUI 内建字体只有拉丁字形；WASM 预览读不到 Windows 系统字体�
 
 | 阶段 | 内容 | 提交 |
 |---|---|---|
-| 0 | 基线：本地 CUI dev 接入、CJK 回退、主题下拉/滚动条/复选框联动、异常屏障、Linux/Windows 工具链自动探测 | 见 `git log` |
-| 1 | 工具链自动探测（`scripts/toolchain.js`）、npm 脚本、本指南 | 进行中 |
-| 2 | 可重复的 CJK 字体子集构建脚本 | 待开始 |
-| 3 | webview 端模块化拆分与结构优化 | 待开始 |
-| 4 | 面向中文 CUI 设计场景的功能增强与最终回归验证 | 待开始 |
+| 0 + 1 | 基线（本地 CUI dev 接入、CJK 回退、主题联动、异常屏障）+ 工具链自动探测 `scripts/toolchain.js`、npm 脚本、本指南 | `4178e21` |
+| 2 | 可重复的 CJK 字体子集构建脚本（`npm run font`），支持自定义补字与镜像回退 | 见 `git log` |
+| 3 | webview 端按职责拆分为 6 个 ES 模块，保持 `window.cuiDesigner` 兼容 API 与全部回归测试 | 见 `git log` |
+| 4 | CJK 状态徽标、缩放记忆、Try it 的 Esc 退出、NaN 输入与切换文档的防抖屏障 | 见 `git log` |
+
+### 4.1 字体子集扩展（阶段 2）
+
+```bash
+npm run font                                     # 下载 OFL Noto Sans SC 到 D:\builder\cuidesigner\fonts\ 并重建 media/cjk.ttf
+npm run font -- --source D:/path/to/OFL-Font.ttf # 指定本地 OFL 字体
+npm run font -- --extra my-terms.txt             # 追加自造词/生僻字（也可直接放到 media/cjk-extra.txt）
+```
+
+字符集固定包含 ASCII、GB2312 全部汉字、全角标点、常用符号、`samples/*.cui.json` 与 `../cui-designer-demo/demo.cui.json` 中的全部字符。下载优先走 jsDelivr，失败自动回退 GitHub；完整字体只缓存在 `BUILD_DIR/fonts/`，不进 VSIX。**请勿使用系统自带微软雅黑作为分发字体**（许可不允许再分发）。
+
+### 4.2 webview 模块结构（阶段 3）
+
+原先 1000 行的 `media/designer.js` 拆为按职责划分的模块，通过 `media/ctx.js` 的共享状态与 `ctx.hooks` 回调解耦，避免模块间循环依赖：
+
+| 文件 | 职责 |
+|---|---|
+| `media/ctx.js` | 共享 `ctx` 状态、`$`/`el`/`esc`/`status`/`withStrings`、按键与主题常量、尺寸边界 |
+| `media/model.js` | 文档索引、节点增删复制、变更广播 `changed()`、加载 `load()` |
+| `media/preview.js` | WASM 模块/实例生命周期、CJK 字体加载、缩放与渲染、几何与命中测试、覆盖层 |
+| `media/panels.js` | 组件面板、大纲、属性检查器、C 代码显示与复制 |
+| `media/interaction.js` | 拖拽、设计/测试模式输入、快捷键、工具栏与代码标签 |
+| `media/designer.js` | 入口：装配 `ctx.hooks`、启动 `main()`、暴露 `window.cuiDesigner` 测试 API |
+
+以后给 CUI 加新属性时，通常只需改 `model.js` / `panels.js` / `preview.js` 之一，不必在千行文件里定位。
 
 ## 5. CUI dev 新增属性时的同步流程
 
-`build/cuidesigner/cui-api.json` 由 `CUI/tools/export_api.py` 生成，插件以 1:1 校验保持 JS/C/Schema 同步。以后在 `CUI` 的 `dev` 分支新增属性后：
+`D:\builder\cuidesigner\cui-api.json` 由 `CUI/tools/export_api.py` 生成，插件以 1:1 校验保持 JS/C/Schema 同步。以后在 `CUI` 的 `dev` 分支新增属性后：
 
 1. `npm run build:clean` —— 重新导出 `cui-api.json`、重编 WASM；
 2. `npm test` —— 若 `test/parity.test.js` 报差异，按新属性同步 `media/components.js`、`schemas/cui.schema.json`、`native/designer.c`、`media/codegen.js`；

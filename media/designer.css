@@ -116,6 +116,9 @@ h3 { font-size: 11px; font-weight: 600; color: var(--muted); margin: 10px 0 4px;
 #toolbar label { display: flex; align-items: center; gap: 4px; color: var(--muted); }
 #toolbar input[type=number] { width: 64px; }
 #toolbar .fill { flex: 1; }
+#cjk-badge { font-size: 11px; color: var(--muted); padding: 1px 5px; border: 1px solid var(--input-line); border-radius: 3px; white-space: nowrap; }
+#cjk-badge.ok { color: var(--fg); }
+#cjk-badge.bad { color: var(--error); border-color: var(--error); }
 input, select, textarea { background: var(--input-bg); color: var(--input-fg); border: 1px solid var(--input-line); border-radius: 3px; padding: 3px 5px; outline: none; }
 select { background: var(--dropdown-bg); color: var(--dropdown-fg); border-color: var(--dropdown-line); }
 select option { background: var(--dropdown-bg); color: var(--dropdown-fg); }
