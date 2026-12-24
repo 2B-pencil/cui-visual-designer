@@ -92,14 +92,12 @@
   </div>
 </div>
 <div id="try-dialog" hidden>
-  <div class="try-card">
-    <header class="try-head">
-      <div><b>Try it</b> <span class="try-note">Preview only: events are reported below; your main.c callbacks run in the compiled app.</span></div>
-      <button id="try-close" type="button" title="Close (D or Esc)">Close</button>
-    </header>
-    <div id="try-stage"></div>
-    <div id="try-status"></div>
-  </div>
+  <header class="try-head" title="Drag to move">
+    <b>Try it</b>
+    <span id="try-event" class="try-event">Preview only · main.c callbacks run in the compiled app</span>
+    <button id="try-close" type="button" title="Close (D or Esc)">Close</button>
+  </header>
+  <div id="try-stage"></div>
 </div>
 <div id="ghost" hidden></div>
 <div id="dock-hint" hidden></div>

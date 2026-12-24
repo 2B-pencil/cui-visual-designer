@@ -197,11 +197,9 @@ dockRight.append(pInsp);
 
 app.append(dockLeft, center, dockRight);
 const tryDialog = make('div', 'try-dialog');
-const tryCard = make('div', '', { class: 'try-card' });
 const tryHead = make('header', '', { class: 'try-head' });
-tryHead.append(make('button', 'try-close'));
-tryCard.append(tryHead, make('div', 'try-stage'), make('div', 'try-status'));
-tryDialog.append(tryCard);
+tryHead.append(make('b', ''), make('span', 'try-event'), make('button', 'try-close'));
+tryDialog.append(tryHead, make('div', 'try-stage'));
 body.append(app, tryDialog, make('div', 'ghost'), make('div', 'dock-hint'), make('datalist', 'icons'));
 
 function syncFrameRect() {

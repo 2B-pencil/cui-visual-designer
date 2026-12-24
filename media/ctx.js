@@ -21,12 +21,10 @@ const el = (tag, attrs = {}, ...kids) => {
 };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const status = (html) => {
-  for (const sel of ['#status', '#try-status']) {
-    const s = $(sel);
-    if (!s) continue;
-    s.innerHTML = html;
-    s.title = s.textContent || '';
-  }
+  const s = $('#status');
+  if (s) { s.innerHTML = html; s.title = s.textContent || ''; }
+  const ev = $('#try-event');
+  if (ev) { ev.textContent = s ? s.textContent : html.replace(/<[^>]+>/g, ''); ev.title = ev.textContent; }
 };
 const propText = (v) => typeof v === 'boolean' ? (v ? 'true' : 'false') : String(v);
 

@@ -11,8 +11,9 @@ export const previewSize = () => ({
 
 // Zoom is the viewer's, not the design's: "fit" shrinks a large preview to the stage, never enlarges it.
 export function applyZoom() {
-  const { w, h } = previewSize(), st = ctx.mode === 'test' ? $('#try-stage') : $('#stage');
-  ctx.zoom = ctx.zoomSetting === 'fit'
+  const { w, h } = previewSize(), st = $('#stage');
+  // The pop-up Try it window always shows the design at its true 1:1 size.
+  ctx.zoom = ctx.mode === 'test' ? 1 : ctx.zoomSetting === 'fit'
     ? Math.max(0.1, Math.min(1, (st.clientWidth - 48) / w, (st.clientHeight - 48) / h))
     : +ctx.zoomSetting;
   Object.assign($('#frame').style, { width: w + 'px', height: h + 'px', transform: ctx.zoom === 1 ? '' : `scale(${ctx.zoom})` });
@@ -256,17 +257,31 @@ export function setMode(m) {
   ctx.lastOverlayPt = null;
   document.body.classList.toggle('test', testing);
   document.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === m));
-  // Move the live preview into the pop-up and back; no second WASM instance is created.
+  // Move the live preview into the floating window and back; no second WASM instance is created.
   const dlg = $('#try-dialog'), sizer = $('#sizer');
   if (dlg && sizer) {
-    if (testing) { $('#try-stage').append(sizer); dlg.hidden = false; }
-    else { dlg.hidden = true; $('#stage').append(sizer); }
+    if (testing) {
+      $('#try-stage').append(sizer);
+      dlg.hidden = false;
+      applyZoom();
+      const { w } = previewSize();
+      dlg.style.width = Math.min((window.innerWidth || 1400) - 16, w + 24) + 'px';
+      const vw = window.innerWidth || 1400, vh = window.innerHeight || 900;
+      const dw = dlg.offsetWidth || 0, dh = dlg.offsetHeight || 0;
+      const saved = ctx.prefs.tryWin;
+      const x = saved ? Math.max(0, Math.min(vw - dw, saved.x)) : Math.max(8, Math.round((vw - dw) / 2));
+      const y = saved ? Math.max(0, Math.min(vh - dh, saved.y)) : Math.max(8, Math.round((vh - dh) / 2));
+      dlg.style.left = x + 'px'; dlg.style.top = y + 'px';
+    } else {
+      dlg.hidden = true;
+      $('#stage').append(sizer);
+      applyZoom();
+    }
   }
   ctx.x.dsg_set_design_mode(testing ? 0 : 1);
   ctx.x.inst_mouse_leave(ctx.inst);
   if (testing) { $('#canvas').focus(); status('Try it: click and type in the pop-up. Events are reported here; your main.c handlers run in the compiled app.'); }
   else { $('#canvas').style.cursor = 'default'; $('#canvas').blur(); status(hint()); sendToPreview(); }
-  applyZoom();
   poke();
 }
 

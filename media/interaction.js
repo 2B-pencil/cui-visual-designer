@@ -149,6 +149,33 @@ export function bindCanvas() {
   c.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
+// ---------------------------------------------------------------- Try it window
+
+function bindTryWindow() {
+  const dlg = $('#try-dialog'), head = dlg?.querySelector('.try-head');
+  if (!dlg || !head) return;
+  let move = null;
+  head.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || e.target.closest('button')) return;
+    const r = dlg.getBoundingClientRect();
+    move = { x0: e.clientX, y0: e.clientY, left: r.left, top: r.top };
+    try { head.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
+    e.preventDefault();
+  });
+  const onMove = (e) => {
+    if (!move) return;
+    const vw = window.innerWidth || 1400, vh = window.innerHeight || 900;
+    const x = Math.max(0, Math.min(Math.max(0, vw - dlg.offsetWidth), move.left + e.clientX - move.x0));
+    const y = Math.max(0, Math.min(Math.max(0, vh - dlg.offsetHeight), move.top + e.clientY - move.y0));
+    dlg.style.left = x + 'px'; dlg.style.top = y + 'px';
+    ctx.prefs.tryWin = { x: Math.round(x), y: Math.round(y) };
+  };
+  head.addEventListener('pointermove', onMove);
+  const onUp = () => { if (move) { move = null; ctx.savePrefs(); } };
+  head.addEventListener('pointerup', onUp);
+  head.addEventListener('pointercancel', onUp);
+}
+
 // ---------------------------------------------------------------- toolbar
 
 function syncPresetSelect(w, h) {
@@ -189,7 +216,7 @@ export function bindToolbar() {
   $('#accent').append(...ctx.ACCENTS.map((a) => el('option', { value: a }, a)));
   document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
   $('#try-close')?.addEventListener('click', () => setMode('design'));
-  $('#try-dialog')?.addEventListener('pointerdown', (e) => { if (e.target === $('#try-dialog')) setMode('design'); });
+  bindTryWindow();
   const setPreview = (k, v, typing) => { ctx.doc.preview[k] = v; applyPreviewSettings(); ctx.hooks.changed({ keepPanel: true, typing }); };
   $('#pw').addEventListener('input', (e) => {
     if (+e.target.value >= ctx.MIN_PREVIEW_W) {
