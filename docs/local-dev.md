@@ -110,9 +110,9 @@ npm run font -- --extra my-terms.txt             # 追加自造词/生僻字（�
 
 ### 4.3 设计面板细节优化（阶段 5–6）
 
-Try it 为**弹出式模态预览**（`#try-dialog`）：进入时把同一个 `#sizer / #frame / canvas` 移入弹窗，退出时移回设计画布，因此不创建第二个 WASM 实例、不重复加载 CJK 字体；可通过 `Close` 按钮、点击遮罩、`D` 或 `Esc` 关闭。
+Try it 为**可拖动的浮动小窗**（`#try-dialog`）：仅显示设计界面本身（1:1 真实尺寸，不缩放），带一条极简可拖标题栏（最新事件摘要 + `Close`），无遮罩、不暗化设计器；拖动标题栏可移动窗口，位置记忆到 `prefs.tryWin`。进入时把同一个 `#sizer / #frame / canvas` 移入弹窗，退出时移回设计画布，因此不创建第二个 WASM 实例、不重复加载 CJK 字体；可通过 `Close`、`D` 或 `Esc` 关闭。
 
-**事件语义**：WASM 预览不执行 `main.c` 中的事件回调（例如 `demo_on_increment`）。点击带 `on_click` 的组件时，弹窗与状态栏显示 `would call demo_on_increment(ui, s) in the compiled app`，不会修改 `demo_ui` 状态；真正的回调与计数由编译后的原生程序执行。
+**事件语义**：WASM 预览不执行 `main.c` 中的事件回调（例如 `demo_on_increment`）。点击带 `on_click` 的组件时，标题栏与状态栏显示 `would call demo_on_increment(ui, s) in the compiled app`，不会修改 `demo_ui` 状态；真正的回调与计数由编译后的原生程序执行。
 
 | 项目 | 行为 | 相关文件 |
 |---|---|---|
