@@ -81,6 +81,7 @@ CUI 内建字体只有拉丁字形；WASM 预览读不到 Windows 系统字体�
 | 3 | webview 端按职责拆分为 6 个 ES 模块，保持 `window.cuiDesigner` 兼容 API 与全部回归测试 | 见 `git log` |
 | 4 | CJK 状态徽标、缩放记忆、Try it 的 Esc 退出、NaN 输入与切换文档的防抖屏障 | 见 `git log` |
 | 5 | 设计面板细节优化（见 4.3）：命中高亮、快捷键一致、状态栏全文、单/双列、窄视口、属性过滤、高对比度、Crisp/Smooth | 见 `git log` |
+| 6 | Try it 改为弹出式模态预览，并明确预览只报告事件、不执行 `main.c` 回调 | 见 `git log` |
 
 ### 4.1 字体子集扩展（阶段 2）
 
@@ -107,7 +108,11 @@ npm run font -- --extra my-terms.txt             # 追加自造词/生僻字（�
 
 以后给 CUI 加新属性时，通常只需改 `model.js` / `panels.js` / `preview.js` 之一，不必在千行文件里定位。
 
-### 4.3 设计面板细节优化（阶段 5）
+### 4.3 设计面板细节优化（阶段 5–6）
+
+Try it 为**弹出式模态预览**（`#try-dialog`）：进入时把同一个 `#sizer / #frame / canvas` 移入弹窗，退出时移回设计画布，因此不创建第二个 WASM 实例、不重复加载 CJK 字体；可通过 `Close` 按钮、点击遮罩、`D` 或 `Esc` 关闭。
+
+**事件语义**：WASM 预览不执行 `main.c` 中的事件回调（例如 `demo_on_increment`）。点击带 `on_click` 的组件时，弹窗与状态栏显示 `would call demo_on_increment(ui, s) in the compiled app`，不会修改 `demo_ui` 状态；真正的回调与计数由编译后的原生程序执行。
 
 | 项目 | 行为 | 相关文件 |
 |---|---|---|
