@@ -188,6 +188,8 @@ export function bindToolbar() {
   }
   $('#accent').append(...ctx.ACCENTS.map((a) => el('option', { value: a }, a)));
   document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  $('#try-close')?.addEventListener('click', () => setMode('design'));
+  $('#try-dialog')?.addEventListener('pointerdown', (e) => { if (e.target === $('#try-dialog')) setMode('design'); });
   const setPreview = (k, v, typing) => { ctx.doc.preview[k] = v; applyPreviewSettings(); ctx.hooks.changed({ keepPanel: true, typing }); };
   $('#pw').addEventListener('input', (e) => {
     if (+e.target.value >= ctx.MIN_PREVIEW_W) {
@@ -225,7 +227,9 @@ export function bindToolbar() {
       if (ctx.doc) applyZoom();
     });
   }
-  new ResizeObserver(() => { if (ctx.doc && ctx.zoomSetting === 'fit') applyZoom(); }).observe($('#stage'));
+  const onResize = () => { if (ctx.doc && ctx.zoomSetting === 'fit') applyZoom(); };
+  new ResizeObserver(onResize).observe($('#stage'));
+  if ($('#try-stage')) new ResizeObserver(onResize).observe($('#try-stage'));
   document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => {
     document.querySelectorAll('[data-tab]').forEach((k) => k.classList.toggle('on', k === b));
     $('#props').hidden = b.dataset.tab !== 'props';

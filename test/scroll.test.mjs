@@ -196,7 +196,13 @@ pInsp.children[3].append(
 dockRight.append(pInsp);
 
 app.append(dockLeft, center, dockRight);
-body.append(app, make('div', 'ghost'), make('div', 'dock-hint'), make('datalist', 'icons'));
+const tryDialog = make('div', 'try-dialog');
+const tryCard = make('div', '', { class: 'try-card' });
+const tryHead = make('header', '', { class: 'try-head' });
+tryHead.append(make('button', 'try-close'));
+tryCard.append(tryHead, make('div', 'try-stage'), make('div', 'try-status'));
+tryDialog.append(tryCard);
+body.append(app, tryDialog, make('div', 'ghost'), make('div', 'dock-hint'), make('datalist', 'icons'));
 
 function syncFrameRect() {
   const w = parseFloat(frameEl.style.width) || 480;

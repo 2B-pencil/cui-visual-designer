@@ -11,7 +11,7 @@ export const previewSize = () => ({
 
 // Zoom is the viewer's, not the design's: "fit" shrinks a large preview to the stage, never enlarges it.
 export function applyZoom() {
-  const { w, h } = previewSize(), st = $('#stage');
+  const { w, h } = previewSize(), st = ctx.mode === 'test' ? $('#try-stage') : $('#stage');
   ctx.zoom = ctx.zoomSetting === 'fit'
     ? Math.max(0.1, Math.min(1, (st.clientWidth - 48) / w, (st.clientHeight - 48) / h))
     : +ctx.zoomSetting;
@@ -244,21 +244,29 @@ export function reportEvent(n) {
   const did = [];
   if (p.opens) did.push(`opens <b>${esc(p.opens)}</b>`);
   if (p.closes) did.push(`closes <b>${esc(p.closes)}</b>`);
-  if (p[key] && ctx.isIdent(p[key])) did.push(`calls <b>${esc(p[key])}(ui, s)</b>`);
+  if (p[key] && ctx.isIdent(p[key])) did.push(`would call <b>${esc(p[key])}(ui, s)</b> in the compiled app`);
   status(`${esc(label(n))}: ${key.slice(3)} → ${did.length ? did.join(', ') : `nothing yet (set “${key.replace('_', ' ')}” to call a function)`}`);
 }
 
 export const hint = () => 'Drag components from the palette onto the preview, or click one to add it. <b>T</b> tries the UI (<b>D</b> or <b>Esc</b> returns), <b>/</b> filters palette, <b>Ctrl+F</b> filters outline, <b>Del</b> deletes, <b>Alt+↑/↓</b> moves, <b>Ctrl+D</b> duplicates, <b>Esc</b> selects the parent.';
 
 export function setMode(m) {
+  const testing = m === 'test';
   ctx.mode = m;
   ctx.lastOverlayPt = null;
-  document.body.classList.toggle('test', m === 'test');
+  document.body.classList.toggle('test', testing);
   document.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === m));
-  ctx.x.dsg_set_design_mode(m === 'design' ? 1 : 0);
+  // Move the live preview into the pop-up and back; no second WASM instance is created.
+  const dlg = $('#try-dialog'), sizer = $('#sizer');
+  if (dlg && sizer) {
+    if (testing) { $('#try-stage').append(sizer); dlg.hidden = false; }
+    else { dlg.hidden = true; $('#stage').append(sizer); }
+  }
+  ctx.x.dsg_set_design_mode(testing ? 0 : 1);
   ctx.x.inst_mouse_leave(ctx.inst);
-  if (m === 'test') { $('#canvas').focus(); status('Try it: the preview takes the mouse and keyboard. Events show here. The Design button goes back.'); }
+  if (testing) { $('#canvas').focus(); status('Try it: click and type in the pop-up. Events are reported here; your main.c handlers run in the compiled app.'); }
   else { $('#canvas').style.cursor = 'default'; $('#canvas').blur(); status(hint()); sendToPreview(); }
+  applyZoom();
   poke();
 }
 

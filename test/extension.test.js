@@ -84,6 +84,7 @@ Module._load = function (req, ...rest) { return req === 'vscode' ? vscode : load
   assert.match(html, /id="pal-columns"/, 'palette column toggle present in webview HTML');
   assert.match(html, /id="prop-search"/, 'property filter present in webview HTML');
   assert.match(html, /id="render"/, 'preview rendering mode selector present in webview HTML');
+  assert.match(html, /id="try-dialog"/, 'pop-up Try it dialog present in webview HTML');
   assert.match(html, /palette\.js/, 'palette filter module loaded in webview HTML');
   assert.match(html, /outline\.js/, 'outline filter module loaded in webview HTML');
   assert.match(html, /presets\.js/, 'preview presets module loaded in webview HTML');
